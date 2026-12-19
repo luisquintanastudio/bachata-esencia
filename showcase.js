@@ -3,6 +3,41 @@ const button = header.querySelector(".burger");
 const links = Array.from(header.querySelectorAll("nav a"));
 const sections = [...document.querySelectorAll("main section")];
 const dialog = document.querySelector("dialog");
+const inquiry = document.querySelector("#contact form");
+const recipient = document.querySelector('.form-wrap a[href^="mailto:"]');
+if (inquiry && recipient) {
+  const status = inquiry.querySelector(".status");
+  inquiry.addEventListener("input", () => status.replaceChildren());
+  inquiry.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(inquiry);
+    const body = [
+      "Hi Luis,",
+      "",
+      "I’m interested in private bachata classes.",
+      "Name: " + data.get("name").trim(),
+      "Email: " + data.get("email").trim(),
+      "Class type: " + data.get("class"),
+      "Preferred time: " + data.get("time"),
+      "",
+      data.get("message").trim().replace(/\r?\n/g, "\r\n"),
+    ].join("\r\n").trim();
+    const draft = document.createElement("a");
+    draft.href = recipient.href + "?subject=Private%20bachata%20inquiry&body=" +
+      encodeURIComponent(body.toWellFormed());
+    if (draft.href.length > 2000) {
+      status.textContent = "Please shorten your message or copy it into an email to " + recipient.textContent + ".";
+      return;
+    }
+    status.textContent = "Press Send in your email app. If it didn’t open, email " + recipient.textContent + " directly.";
+    inquiry.append(draft);
+    draft.click();
+    draft.remove();
+  });
+  inquiry.removeAttribute("aria-disabled");
+  for (const field of inquiry.querySelectorAll("label input, textarea, select, button"))
+    field.disabled = false;
+}
 const setMenu = (open) => {
   header.classList.toggle("opened", open);
   button.setAttribute("aria-expanded", String(open));
