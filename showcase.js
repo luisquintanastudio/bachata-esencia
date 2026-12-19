@@ -5,9 +5,49 @@ const sections = [...document.querySelectorAll("main section")];
 const dialog = document.querySelector("dialog");
 const inquiry = document.querySelector("#contact form");
 if (inquiry) {
+  const status = inquiry.querySelector(".status");
+  const submitButton = inquiry.querySelector('button[type="submit"]');
   inquiry.removeAttribute("aria-disabled");
   for (const field of inquiry.querySelectorAll("input, textarea, select, button"))
     field.disabled = false;
+  inquiry.addEventListener("input", () => status.replaceChildren());
+  inquiry.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const endpoint = new URL(inquiry.action);
+    endpoint.pathname = "/ajax" + endpoint.pathname;
+    const data = Object.fromEntries(new FormData(inquiry).entries());
+    inquiry.setAttribute("aria-busy", "true");
+    submitButton.disabled = true;
+    status.textContent = "Sending your request…";
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      const result = await response.json();
+      if (
+        !response.ok ||
+        (result.success !== "true" && result.success !== true)
+      ) {
+        status.textContent =
+          "Your request could not be sent. Please email hello@bachataesencia.com.";
+        return;
+      }
+      inquiry.reset();
+      status.textContent = "Thanks! Your request has been sent.";
+    } catch (error) {
+      console.error("Inquiry submission failed:", error);
+      status.textContent =
+        "We couldn’t send your request. Please email hello@bachataesencia.com.";
+    } finally {
+      inquiry.removeAttribute("aria-busy");
+      submitButton.disabled = false;
+    }
+  });
 }
 const setMenu = (open) => {
   header.classList.toggle("opened", open);
