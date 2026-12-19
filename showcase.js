@@ -3,36 +3,37 @@ const button = header.querySelector(".burger");
 const links = Array.from(header.querySelectorAll("nav a"));
 const sections = [...document.querySelectorAll("main section")];
 const dialog = document.querySelector("dialog");
-const inquiry = document.querySelector("#contact form");
+const inquiry = document.querySelector("#contact-form");
 if (inquiry) {
-  const status = inquiry.querySelector(".status");
-  const submitButton = inquiry.querySelector('button[type="submit"]');
+  const formId = "9jmwamc87kc";
+  const status = inquiry.querySelector("[data-form-status]");
+  const submitButtons = inquiry.querySelectorAll('button[type="submit"]');
+  let forminit;
+  let sending = false;
+
   inquiry.removeAttribute("aria-disabled");
   for (const field of inquiry.querySelectorAll("input, textarea, select, button"))
     field.disabled = false;
   inquiry.addEventListener("input", () => status.replaceChildren());
   inquiry.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const endpoint = new URL(inquiry.action);
-    endpoint.pathname = "/ajax" + endpoint.pathname;
-    const data = Object.fromEntries(new FormData(inquiry).entries());
+    if (sending) return;
+
+    const formData = new FormData(inquiry);
+    const name = formData.get("fi-sender-fullName");
+    if (typeof name === "string")
+      formData.set("fi-sender-fullName", name.replace(/[\u2018\u2019]/g, "'"));
+
+    status.textContent = "";
+    sending = true;
+    submitButtons.forEach((submitButton) => (submitButton.disabled = true));
     inquiry.setAttribute("aria-busy", "true");
-    submitButton.disabled = true;
     status.textContent = "Sending your request…";
     try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(data),
-      });
-      const result = await response.json();
-      if (
-        !response.ok ||
-        (result.success !== "true" && result.success !== true)
-      ) {
+      if (!forminit) forminit = new Forminit();
+      const { data, error } = await forminit.submit(formId, formData);
+      if (error || typeof data?.hashId !== "string") {
+        console.error("Forminit submission failed:", error ?? data);
         status.textContent =
           "Your request could not be sent. Please email hello@bachataesencia.com.";
         return;
@@ -40,12 +41,13 @@ if (inquiry) {
       inquiry.reset();
       status.textContent = "Thanks! Your request has been sent.";
     } catch (error) {
-      console.error("Inquiry submission failed:", error);
+      console.error("Forminit submission failed:", error);
       status.textContent =
-        "We couldn’t send your request. Please email hello@bachataesencia.com.";
+        "Your request could not be sent. Please email hello@bachataesencia.com.";
     } finally {
+      sending = false;
       inquiry.removeAttribute("aria-busy");
-      submitButton.disabled = false;
+      submitButtons.forEach((submitButton) => (submitButton.disabled = false));
     }
   });
 }
