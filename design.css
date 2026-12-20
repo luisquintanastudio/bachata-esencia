@@ -4,3 +4,4 @@
 .preview-help{font-size:16px;margin:0 0 16px;color:#753255}
 .site form :disabled{cursor:default;opacity:1}
 .site form .pill:hover,.site form .pill:hover svg{transform:none}
+@media (max-width:767px){.hero .copy{display:flex;flex-direction:column}.hero p{order:2}.hero .pill{order:1}}
